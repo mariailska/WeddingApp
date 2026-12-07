@@ -1,0 +1,62 @@
+﻿services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: WeddingDb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d WeddingDb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: WeddingApp.Api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=WeddingDb;Username=postgres;Password=${DB_PASSWORD}
+      JwtSettings__SecretKey: ${JWT_SECRET_KEY}
+      JwtSettings__Issuer: WeddingApp
+      JwtSettings__Audience: WeddingAppUsers
+      JwtSettings__ExpiryMinutes: 1440
+      AdminAuth__Username: ${ADMIN_USERNAME}
+      AdminAuth__Password: ${ADMIN_PASSWORD}
+      EmailSettings__Server: ${EMAIL_SERVER}
+      EmailSettings__Port: ${EMAIL_PORT}
+      EmailSettings__SenderName: ${EMAIL_SENDER_NAME}
+      EmailSettings__SenderEmail: ${EMAIL_SENDER_EMAIL}
+      EmailSettings__Username: ${EMAIL_USERNAME}
+      EmailSettings__Password: ${EMAIL_PASSWORD}
+      EmailSettings__RecipientEmail: ${EMAIL_RECIPIENT_EMAIL}
+      EmailSettings__EnableSSL: "true"
+
+  client:
+    build:
+      context: .
+      dockerfile: WeddingApp.Client/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - client
+
+volumes:
+  postgres_data:
