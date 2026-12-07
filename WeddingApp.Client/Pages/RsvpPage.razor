@@ -19,23 +19,41 @@
         <div class="form-card success-card">
             <h2>Dziękujemy! 🤍</h2>
             <p>Wasza odpowiedź została pomyślnie zapisana.</p>
-            <button class="submit-button" @onclick="GoBack">Wróć do zaproszenia</button>
+            <button class="submit-button" @onclick="GoBack">Wróć</button>
         </div>
     }
     else
     {
-        <button class="back-button" @onclick="GoBack">← Wróć do zaproszenia</button>
+        <button class="back-button" @onclick="GoBack">← Wróć</button>
         
         <div class="form-card">
             <h2>Potwierdzenie przybycia</h2>
-            <p class="subtitle">Szanowni @invitation.DisplayName</p>
             
             @if (invitation.Guests != null)
             {
-                @foreach (var guest in invitation.Guests)
+                // Tworzymy tablicę również dla HTML-a
+                var guestsArray = invitation.Guests.ToArray();
+                
+                @for (int i = 0; i < guestsArray.Length; i++)
                 {
+                    var guest = guestsArray[i];
+                    bool isCompanion = companionIndices.Contains(i);
+
                     <div class="guest-section">
-                        <h3 class="guest-name">@guest.Name</h3>
+                        
+                        @if (isCompanion)
+                        {
+                            <!-- POLE DO EDYCJI DLA OSOBY TOWARZYSZĄCEJ -->
+                            <div class="companion-section">
+                                <label>Imię i nazwisko osoby towarzyszącej:</label>
+                                <input type="text" class="companion-input" @bind="guest.Name" placeholder="Wpisz dane..." />
+                            </div>
+                        }
+                        else
+                        {
+                            <!-- ZWYKŁY NAPIS DLA RESZTY GOŚCI -->
+                            <h3 class="guest-name">@guest.Name</h3>
+                        }
                         
                         <div class="toggle-group">
                             <button class="toggle-btn @(guest.Attendance == AttendanceStatus.Present ? "active-yes" : "")"
@@ -47,19 +65,6 @@
                                 Niestety nie dotrę
                             </button>
                         </div>
-
-                        @if (guest.Attendance == AttendanceStatus.Present)
-                        {
-                            <div class="diet-section">
-                                <label>Wybierz preferencje kulinarne:</label>
-                                <select class="diet-select" @bind="guest.Diet">
-                                    <option value="@DietaryRequirement.Normal">Menu standardowe</option>
-                                    <option value="@DietaryRequirement.Vegetarian">Wegetariańskie</option>
-                                    <option value="@DietaryRequirement.Vegan">Wegańskie</option>
-                                    <option value="@DietaryRequirement.GlutenFree">Bezglutenowe</option>
-                                </select>
-                            </div>
-                        }
                     </div>
                 }
             }
@@ -67,7 +72,7 @@
             <!-- POLE TEKSTOWE NA UWAGI -->
             <div class="notes-section">
                 <label for="notes">Dodatkowe informacje dla nas (opcjonalnie):</label>
-                <p class="notes-hint">Potrzeba noclegu, alergie, pytania...</p>
+                <p class="notes-hint">Jeśli potrzebujesz noclegu, masz nietypowe potrzeby żywieniowe lub inne pytania – daj nam znać.</p>
                 <textarea id="notes" class="notes-input" @bind="invitation.Notes" rows="3" placeholder="Napisz tutaj..."></textarea>
             </div>
 
@@ -93,9 +98,27 @@
     private bool submitSuccess = false;
     private string? errorMessage;
 
+    private HashSet<int> companionIndices = new();
+
     protected override async Task OnInitializedAsync()
     {
         invitation = await InvitationService.GetInvitationAsync(Token);
+        
+        // Sprawdzamy, kto na starcie nazywa się "Osoba Towarzysząca"
+        if (invitation?.Guests != null)
+        {
+            // Tworzymy lokalną tablicę, żeby móc używać indeksów [i]
+            var guestsArray = invitation.Guests.ToArray();
+            
+            for (int i = 0; i < guestsArray.Length; i++)
+            {
+                if (guestsArray[i].Name == "Osoba Towarzysząca")
+                {
+                    companionIndices.Add(i);
+                }
+            }
+        }
+        
         isLoading = false;
     }
 
@@ -122,7 +145,6 @@
                 {
                     Name = $"{g.Name}",
                     Attendance = g.Attendance,
-                    Diet = g.Diet
                 }).ToList()
             };
             

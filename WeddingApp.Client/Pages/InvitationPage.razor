@@ -5,41 +5,65 @@
 
 @if (isLoading)
 {
-    <!-- Tymczasowy ekran ładowania -->
-    <div style="height: 100vh; display: flex; align-items: center; justify-content: center; flex-direction: column;">
-        <p>Rozwijamy czerwony dywan...</p>
-    </div>
-}
-else if (invitation == null)
-{
-    <!-- Ekran błędu -->
-    <div style="height: 100vh; display: flex; align-items: center; justify-content: center; flex-direction: column;">
-        <h1>Błąd 404</h1>
-        <p>Niestety, nie znaleźliśmy zaproszenia pod tym linkiem.</p>
+    <div class="loading-screen">
+        <div class="loading-content">
+            <h1 class="loading-names">Marysia & Bartek</h1>
+            <p class="loading-subtitle">Bierzemy ślub!</p>
+        </div>
     </div>
 }
 else
 {
-    <!-- WŁAŚCIWE ZAPROSZENIE (bez żadnych zewnętrznych marginesów) -->
-    <div class="snap-container">
+    <!-- KONTENER GŁÓWNY Z PŁYNNYM PRZEWIJANIEM -->
+    <div class="spotify-layout">
         
-        <!-- SEKCJA 1: OKŁADKA -->
-        <section class="hero-section">
-            <div class="overlay-box">
-                <h1>Marysia i Bartek</h1>
-                <p>Bierzemy ślub!</p>
-                <p class="date">DATA ŚLUBU</p>
-            </div>
-            <div class="scroll-arrow">↓</div>
-        </section>
+        <!-- OKŁADKA ZDJĘCIE (Zajmuje 3/4 ekranu i przykleja się do góry) -->
+        <div class="hero-fixed">
+            <!-- Istniejący gradient na dole -->
+            <div class="hero-gradient"></div>
 
-        <!-- SEKCJA 2: TREŚĆ Z KWIATAMI -->
-        <section class="invitation-content">
-            <h2>Szanowni @invitation.DisplayName,</h2>
-            <p>Z radością zapraszamy Was na naszą uroczystość!</p>
-            <button class="rsvp-button" @onclick="GoToRsvp">Wypełnij formularz</button>
-        </section>
+            <!-- NOWY gradient na górze (pod tekstem) -->
+            <div class="hero-top-gradient"></div>
+
+            <div class="hero-text-container">
+                <h1 class="spotify-names">Marysia & Bartek</h1>
+                <p class="spotify-subtitle">Bierzemy ślub!</p>
+            </div>
+        </div>
         
+        <div class="scrolling-content">
+            
+            <div class="glass-effect content-glass">
+                <h2 class="elegant-heading">@invitation.DisplayName,</h2>
+                <p class="intro-text">Z radością zapraszamy Was na naszą uroczystość!</p>
+                    
+                <div class="glass-divider"></div>
+                <h3 class="elegant-subheading">Kiedy?</h3>
+                <p>15.05.2027 r. (sobota)<br />o godzinie 16:00</p>
+
+                <div class="glass-divider"></div>
+                <h3 class="elegant-subheading">Ślub</h3>
+                <p>Parafia pw. Matki Bożej Królowej Polski<br />ul. Modlińska 105a, Jabłonna</p>
+                <a href="https://maps.app.goo.gl/y4ZkCZckKBrGETR96" target="_blank" class="map-link">Nawiguj do kościoła</a>
+                    
+                <div class="glass-divider"></div>
+                <h3 class="elegant-subheading">Wesele</h3>
+                <p>Folwark u Różyca<br />ul. Wczasowa 48, Białobrzegi</p>
+                <a href="https://maps.app.goo.gl/nDSnDfrYDdnqSMEz5" target="_blank" class="map-link">Nawiguj na salę</a>
+                
+                <div class="sticky-button-container">
+                    <button class="rsvp-button floating-button" @onclick="GoToRsvp">Wypełnij formularz</button>
+                </div>
+
+                @if (!string.IsNullOrEmpty(invitation.AccommodationDetails))
+                {
+                    <div class="glass-divider"></div>
+                    <h3 class="elegant-subheading">Nocleg</h3>
+                    <p>@invitation.AccommodationDetails</p>
+                }
+            </div>
+            
+        </div>
     </div>
 }
 
@@ -52,11 +76,10 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        isLoading = true;
         invitation = await InvitationService.GetInvitationAsync(Token);
         isLoading = false;
     }
-    
+
     private void GoToRsvp()
     {
         NavManager.NavigateTo($"/z/{Token}/rsvp");

@@ -1,14 +1,20 @@
+/* --- GŁÓWNY KONTENER RSVP --- */
 .rsvp-container {
-    background-color: #fdfbf7;
-    height: 100vh; 
-    overflow-y: auto;          /* Włączamy wewnętrzne przewijanie w pionie */
+    height: 100vh;
+    overflow-y: auto;
     padding: 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    box-sizing: border-box;    /* Sprawia, że padding nie powiększa nam kontenera */
+    box-sizing: border-box;
 
-    /* Ukrycie paska przewijania, żeby nadal wyglądało jak natywna aplikacja mobilna */
+    /* PRZYWRÓCONE TŁO - Ustawienia bezpieczne dla mobile */
+    background-image: url('images/flowers_background.png');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    /* Usuwamy 'fixed', bo to ono powoduje błędy przybliżenia w iOS Safari i na Androidzie */
+
     scrollbar-width: none;
     -ms-overflow-style: none;
 }
@@ -17,174 +23,216 @@
     display: none;
 }
 
+/* --- POWRÓT (PRZYCISK) --- */
 .back-button {
-    align-self: flex-start;
     background: none;
     border: none;
-    color: #6a7c49;
+    color: #4a4a4a; /* Ciemniejszy, aby pasował do jasnej estetyki */
     font-size: 1rem;
     cursor: pointer;
-    margin-bottom: 20px;
-    padding: 10px 0;
+    align-self: flex-start;
+    margin-bottom: 15px;
+    margin-left: 5%;
+    font-weight: 600;
+    text-shadow: 0px 0px 5px rgba(255,255,255,0.8); /* Lekka poświata dla widoczności na kwiatach */
 }
 
+/* --- SZKLANY PANEL FORMULARZA (JASNE SZKŁO JAK W ZAPROSZENIU) --- */
 .form-card {
-    background: white;
-    width: 100%;
-    max-width: 400px;
-    padding: 30px 20px;
-    border-radius: 15px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-    text-align: center;
-}
-
-.form-card h2 {
-    margin-top: 0;
-    color: #333;
-}
-
-.subtitle {
-    color: #666;
+    background-color: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(1.5px);
+    -webkit-backdrop-filter: blur(2px);
+    border: 1px solid rgba(255, 255, 255, 0.4); /* Delikatna, "szklana" ramka */
+    padding: 25px 30px;
+    border-radius: 12px;
+    
+    width: 90%;
+    max-width: 420px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    box-sizing: border-box;
     margin-bottom: 30px;
 }
 
-.placeholder-box {
-    border: 1px dashed #ccc;
-    padding: 20px;
-    border-radius: 8px;
-    color: #999;
+/* Nagłówki i teksty */
+.form-card h2 {
+    font-family: 'Antic Didone', serif;
+    font-size: 1.8rem;
+    color: #2c3e50; /* Głęboki grafit */
+    margin-bottom: 35px;
+    letter-spacing: 2px;
+    text-shadow: none;
 }
 
-/* Dodaj do istniejących stylów: */
+.subtitle {
+    color: #4a4a4a;
+    font-size: 1.05rem;
+    margin-bottom: 25px;
+    font-weight: 400;
+    text-shadow: none;
+}
 
+/* Sekcja pojedynczego gościa */
 .guest-section {
     text-align: left;
-    border-bottom: 1px solid #eee;
-    padding-bottom: 20px;
-    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(44, 62, 80, 0.15); /* Ciemniejsza, subtelna linia podziału */
+    padding-bottom: 25px;
+    margin-bottom: 25px;
 }
 
 .guest-name {
-    font-size: 1.2rem;
-    color: #333;
+    font-family: 'Antic Didone', serif;
+    font-size: 1.5rem;
+    color: #2c3e50;
+    margin-bottom: 15px;
+    letter-spacing: 1px;
+    font-weight: 400;
+}
+
+/* --- POLE DLA OSOBY TOWARZYSZĄCEJ --- */
+.companion-section {
     margin-bottom: 15px;
 }
 
+.companion-section label {
+    font-family: 'Antic Didone', serif;
+    font-size: 1.3rem;
+    color: #2c3e50;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.companion-input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(44, 62, 80, 0.3);
+    background-color: rgba(255, 255, 255, 0.8);
+    color: #2c3e50;
+    font-family: inherit;
+    font-size: 1rem;
+    box-sizing: border-box;
+}
+
+.companion-input:focus {
+    outline: none;
+    border-color: #8C9DAD;
+    box-shadow: 0 0 5px rgba(140, 157, 173, 0.3);
+}
+
+/* --- INTERAKTYWNE KAFELKI (PRZYCISKI OBECNOŚCI) --- */
 .toggle-group {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     margin-bottom: 15px;
 }
 
 .toggle-btn {
     flex: 1;
-    padding: 10px;
-    border: 1px solid #ccc;
-    background: #fff;
-    border-radius: 8px;
-    color: #666;
+    padding: 12px 8px;
+    font-size: 0.95rem;
+    border: 1px solid rgba(44, 62, 80, 0.3); /* Ciemniejsza ramka nieaktywnych przycisków */
+    background: rgba(255, 255, 255, 0.6);
+    border-radius: 8px; /* Zaokrąglone */
+    color: #4a4a4a; /* Ciemny tekst */
     cursor: pointer;
     transition: all 0.2s ease;
+    font-weight: 500;
 }
 
-/* Stan aktywacji przycisków */
+/* Aktywny na Tak (Zgaszona zieleń) */
 .toggle-btn.active-yes {
-    background-color: #6a7c49; /* Zgaszona zieleń dla "Będę" */
+    background-color: rgba(106, 124, 73, 0.9);
     color: white;
     border-color: #6a7c49;
 }
 
+/* Aktywny na Nie (Zgaszone bordo) */
 .toggle-btn.active-no {
-    background-color: #a55a5a; /* Zgaszona czerwień dla "Nie dotrę" */
+    background-color: rgba(165, 90, 90, 0.9);
     color: white;
     border-color: #a55a5a;
 }
 
-.diet-section {
-    background: #f9f9f9;
-    padding: 15px;
-    border-radius: 8px;
-    margin-top: 10px;
-    animation: slideDown 0.3s ease-out;
-}
-
-.diet-select {
-    width: 100%;
-    padding: 10px;
-    margin-top: 5px;
-    border-radius: 5px;
-    border: 1px solid #ccc;
-    font-size: 1rem;
-}
-
-.submit-button {
-    width: 100%;
-    padding: 15px;
-    background-color: #333;
-    color: white;
-    border: none;
-    border-radius: 25px;
-    font-size: 1.1rem;
-    cursor: pointer;
-    margin-top: 10px;
-}
-
-@keyframes slideDown {
-    from { opacity: 0; transform: translateY(-10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-/* Style dla pola z uwagami */
+/* --- DODATKOWE INFORMACJE / UWAGI --- */
 .notes-section {
     margin-top: 25px;
     margin-bottom: 25px;
     text-align: left;
-    border-top: 1px dashed #eee;
     padding-top: 20px;
 }
 
 .notes-section label {
-    font-weight: bold;
-    color: #333;
+    font-family: 'Antic Didone', serif;
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: #2c3e50;
     display: block;
 }
 
 .notes-hint {
-    font-size: 0.85rem;
-    color: #888;
-    margin-top: 3px;
-    margin-bottom: 10px;
+    font-size: 1.0rem;
+    font-weight: 300;
+    color: #2c3e50;
+    margin-top: 4px;
+    margin-bottom: 12px;
 }
 
 .notes-input {
     width: 100%;
     padding: 12px;
     border-radius: 8px;
-    border: 1px solid #ccc;
+    border: 1px solid rgba(44, 62, 80, 0.3);
+    background-color: rgba(255, 255, 255, 0.8);
+    color: #2c3e50;
     font-family: inherit;
     font-size: 1rem;
-    resize: vertical; /* Pozwala powiększyć pole tekstowe tylko w pionie */
+    resize: vertical;
     box-sizing: border-box;
+}
+
+.notes-input::placeholder {
+    color: #999;
 }
 
 .notes-input:focus {
     outline: none;
-    border-color: #6a7c49;
-    box-shadow: 0 0 5px rgba(106, 124, 73, 0.3);
+    border-color: #8C9DAD;
+    box-shadow: 0 0 5px rgba(140, 157, 173, 0.3);
 }
 
-/* Stan ładowania i błędu */
+/* --- PRZYCISK WYŚLIJ (DUSTY BLUE) --- */
+.submit-button {
+    width: 100%;
+    padding: 15px;
+    background-color: #8C9DAD;
+    color: white;
+    border: none;
+    border-radius: 30px; /* Zaokrąglenie w stylu przycisku z pierwszej strony */
+    font-size: 1.1rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    cursor: pointer;
+    margin-top: 10px;
+    box-shadow: 0 4px 15px rgba(140, 157, 173, 0.3);
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.submit-button:hover:not(:disabled) {
+    background-color: #7a8b9a;
+}
+
+.submit-button:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
 .submit-button:disabled {
-    background-color: #999;
+    background-color: rgba(140, 157, 173, 0.4);
+    color: rgba(255, 255, 255, 0.7);
     cursor: not-allowed;
+    box-shadow: none;
 }
 
-.error-text {
-    color: #a55a5a;
-    font-size: 0.9rem;
-    margin-bottom: 15px;
-}
-
+/* --- EKRAN SUKCESU --- */
 .success-card {
     display: flex;
     flex-direction: column;
@@ -194,5 +242,27 @@
 }
 
 .success-card h2 {
-    color: #6a7c49;
+    color: #8C9DAD !important;
+}
+
+.success-card p {
+    color: #2c3e50; /* Ciemny tekst na jasnym szkle */
+    margin-bottom: 20px;
+}
+
+.error-text {
+    color: #d32f2f; /* Ciemniejsza czerwień dla błędu */
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+}
+
+.loading-text {
+    color: #2c3e50;
+    font-size: 1.2rem;
+    margin-top: 40vh;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
 }
