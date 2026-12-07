@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using WeddingApp.Api.Services;
 using WeddingApp.Shared.DTOs;
+using Microsoft.AspNetCore.Authorization;
 
 namespace WeddingApp.Api.Controllers;
 
 [ApiController]
 [Route("api/admin/z")]
+[Authorize(Roles = "Admin")]
 public class AdminInvitationsController : ControllerBase
 {
     private readonly ILogger<AdminInvitationsController> _logger;
