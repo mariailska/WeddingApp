@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using WeddingApp.Api.Services;
 using WeddingApp.Shared.DTOs;
+using WeddingApp.Shared.Enums;
 
 namespace WeddingApp.Api.Controllers;
 
@@ -32,7 +33,7 @@ public class InvitationController : ControllerBase
     }
     
     [HttpPut("{token}/rsvp")]
-    public async Task<IActionResult> SubmitRsvp(string token, [FromBody] UpdateInvitationDto dto)
+    public async Task<IActionResult> SubmitRsvp(string token, [FromBody] SubmitRsvpDto dto)
     {
         var existing = await _invitationService.GetByTokenAsync(token);
         if (existing == null)
@@ -41,13 +42,21 @@ public class InvitationController : ControllerBase
             return NotFound();
         }
 
+        var existingGuests = existing.Guests.ToList();
+
         var safeUpdate = new UpdateInvitationDto
         {
             DisplayName = existing.DisplayName,
             AccommodationDetails = existing.AccommodationDetails,
             Notes = dto.Notes,
-            Guests = dto.Guests
+            Guests = dto.Guests.Select((g, i) => new UpdateGuestDto
+            {
+                Name = g.Name,
+                Attendance = g.Attendance,
+                Diet = i < existingGuests.Count ? existingGuests[i].Diet : DietaryRequirement.Normal
+            }).ToList()
         };
+        
 
         var updated = await _invitationService.UpdateAsync(token, safeUpdate);
         return Ok(updated);

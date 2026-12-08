@@ -2,6 +2,7 @@
 @layout Layout.EmptyLayout
 @using WeddingApp.Client.Services
 @using WeddingApp.Shared.DTOs
+@using WeddingApp.Shared.Enums
 @inject IInvitationService InvitationService
 @inject NavigationManager NavManager
 @inject IJSRuntime JS
@@ -36,7 +37,7 @@ else if (_invitation is not null)
         <div class="scrolling-content">
             <div class="glass-effect content-glass">
                 <h2 class="elegant-heading">@_invitation.DisplayName,</h2>
-                <p class="intro-text">Z radością zapraszamy Was na naszą uroczystość!</p>
+                <p class="intro-text">Z radością zapraszamy @(IsSingleGuest ? "Cię" : "Was") na naszą uroczystość!</p>
 
                 <div class="glass-divider"></div>
                 <h3 class="elegant-subheading">Kiedy?</h3>
@@ -85,6 +86,8 @@ else if (_invitation is not null)
     private InvitationDto? _invitation;
     private bool _isLoading = true;
     private bool _splashHideRequested;
+    private bool IsSingleGuest =>
+        _invitation?.Guests.Any(g => g.Diet == DietaryRequirement.GlutenFree) == true;
 
     protected override async Task OnParametersSetAsync()
     {
