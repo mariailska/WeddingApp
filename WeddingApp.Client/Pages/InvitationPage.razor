@@ -1,42 +1,43 @@
 ﻿@page "/z/{token}"
 @layout Layout.EmptyLayout
-@inject WeddingApp.Client.Services.IInvitationService InvitationService
+@using WeddingApp.Client.Services
+@using WeddingApp.Shared.DTOs
+@inject IInvitationService InvitationService
 @inject NavigationManager NavManager
+@inject IJSRuntime JS
 
-@if (isLoading)
+@if (!_isLoading && _invitation is null)
 {
-    <div class="loading-screen">
-        <div class="loading-content">
-            <h1 class="loading-names">Marysia & Bartek</h1>
-            <p class="loading-subtitle">Bierzemy ślub!</p>
+    <div class="error-screen">
+        <div class="error-content">
+            <h1 class="error-title">Nie znaleziono zaproszenia</h1>
+            <p class="error-message">Sprawdź poprawność linku lub skontaktuj się z nami.</p>
         </div>
     </div>
 }
-else
+else if (_invitation is not null)
 {
-    <!-- KONTENER GŁÓWNY Z PŁYNNYM PRZEWIJANIEM -->
     <div class="spotify-layout">
-        
-        <!-- OKŁADKA ZDJĘCIE (Zajmuje 3/4 ekranu i przykleja się do góry) -->
         <div class="hero-fixed">
-            <!-- Istniejący gradient na dole -->
+            <img src="/images/painting_resized.webp"
+                 alt=""
+                 class="hero-bg-img"
+                 decoding="sync"
+                 fetchpriority="high" />
             <div class="hero-gradient"></div>
-
-            <!-- NOWY gradient na górze (pod tekstem) -->
             <div class="hero-top-gradient"></div>
 
             <div class="hero-text-container">
-                <h1 class="spotify-names">Marysia & Bartek</h1>
+                <h1 class="spotify-names">Marysia &amp; Bartek</h1>
                 <p class="spotify-subtitle">Bierzemy ślub!</p>
             </div>
         </div>
-        
+
         <div class="scrolling-content">
-            
             <div class="glass-effect content-glass">
-                <h2 class="elegant-heading">@invitation.DisplayName,</h2>
+                <h2 class="elegant-heading">@_invitation.DisplayName,</h2>
                 <p class="intro-text">Z radością zapraszamy Was na naszą uroczystość!</p>
-                    
+
                 <div class="glass-divider"></div>
                 <h3 class="elegant-subheading">Kiedy?</h3>
                 <p>15.05.2027 r. (sobota)<br />o godzinie 16:00</p>
@@ -44,44 +45,119 @@ else
                 <div class="glass-divider"></div>
                 <h3 class="elegant-subheading">Ślub</h3>
                 <p>Parafia pw. Matki Bożej Królowej Polski<br />ul. Modlińska 105a, Jabłonna</p>
-                <a href="https://maps.app.goo.gl/y4ZkCZckKBrGETR96" target="_blank" class="map-link">Nawiguj do kościoła</a>
-                    
+                <a href="https://maps.app.goo.gl/y4ZkCZckKBrGETR96"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="map-link">Nawiguj do kościoła</a>
+
                 <div class="glass-divider"></div>
                 <h3 class="elegant-subheading">Wesele</h3>
                 <p>Folwark u Różyca<br />ul. Wczasowa 48, Białobrzegi</p>
-                <a href="https://maps.app.goo.gl/nDSnDfrYDdnqSMEz5" target="_blank" class="map-link">Nawiguj na salę</a>
-                
+                <a href="https://maps.app.goo.gl/nDSnDfrYDdnqSMEz5"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="map-link">Nawiguj na salę</a>
+
                 <div class="sticky-button-container">
-                    <button class="rsvp-button floating-button" @onclick="GoToRsvp">Wypełnij formularz</button>
+                    <button type="button" class="rsvp-button floating-button" @onclick="GoToRsvp">
+                        Wypełnij formularz
+                    </button>
                 </div>
 
-                @if (!string.IsNullOrEmpty(invitation.AccommodationDetails))
+                @if (!string.IsNullOrWhiteSpace(_invitation.AccommodationDetails))
                 {
                     <div class="glass-divider"></div>
                     <h3 class="elegant-subheading">Nocleg</h3>
-                    <p>@invitation.AccommodationDetails</p>
+                    <p>@_invitation.AccommodationDetails</p>
                 }
             </div>
-            
         </div>
     </div>
 }
 
 @code {
+    private static string? _cachedToken;
+    private static InvitationDto? _cachedInvitation;
+
     [Parameter]
     public string Token { get; set; } = string.Empty;
 
-    private WeddingApp.Shared.DTOs.InvitationDto? invitation;
-    private bool isLoading = true;
+    private InvitationDto? _invitation;
+    private bool _isLoading = true;
+    private bool _splashHideRequested;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        invitation = await InvitationService.GetInvitationAsync(Token);
-        isLoading = false;
+        if (_cachedToken == Token && _cachedInvitation is not null)
+        {
+            _invitation = _cachedInvitation;
+            _isLoading = false;
+            return;
+        }
+
+        _isLoading = true;
+
+        var invitationTask = GetInvitationSafeAsync();
+        var imagesTask = PreloadImagesSafeAsync();
+
+        await Task.WhenAll(invitationTask, imagesTask);
+        _invitation = await invitationTask;
+
+        if (_invitation is not null)
+        {
+            _cachedToken = Token;
+            _cachedInvitation = _invitation;
+        }
+
+        _isLoading = false;
     }
 
-    private void GoToRsvp()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        NavManager.NavigateTo($"/z/{Token}/rsvp");
+        if (!_isLoading && !_splashHideRequested)
+        {
+            _splashHideRequested = true;
+            await HideSplashSafeAsync();
+        }
     }
+
+    private async Task<InvitationDto?> GetInvitationSafeAsync()
+    {
+        try
+        {
+            return await InvitationService.GetInvitationAsync(Token);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private async Task PreloadImagesSafeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("preloadImages", new[]
+            {
+                "/images/painting_resized.webp",
+                "/images/flowers_background.webp"
+            });
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task HideSplashSafeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("waitForHeroAndHideSplash");
+        }
+        catch
+        {
+        }
+    }
+
+    private void GoToRsvp() => NavManager.NavigateTo($"/z/{Token}/rsvp");
 }

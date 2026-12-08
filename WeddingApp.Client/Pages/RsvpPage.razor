@@ -1,165 +1,198 @@
 ﻿@page "/z/{token}/rsvp"
 @layout Layout.EmptyLayout
-@using WeddingApp.Shared.Enums
+@using Microsoft.Extensions.Logging
+@using WeddingApp.Client.Services
 @using WeddingApp.Shared.DTOs
-@inject WeddingApp.Client.Services.IInvitationService InvitationService
+@using WeddingApp.Shared.Enums
+@inject IInvitationService InvitationService
 @inject NavigationManager NavManager
+@inject ILogger<RsvpPage> Logger
+@inject IJSRuntime JS
 
 <div class="rsvp-container">
-    @if (isLoading)
+    @if (_isLoading)
     {
         <p class="loading-text">Ładowanie formularza...</p>
     }
-    else if (invitation == null)
+    else if (_invitation is null)
     {
-        <p>Błąd ładowania danych.</p>
+        <div class="form-card">
+            <p>Nie udało się załadować zaproszenia. Sprawdź link lub spróbuj ponownie później.</p>
+            <button type="button" class="submit-button" @onclick="GoBack">Wróć</button>
+        </div>
     }
-    else if (submitSuccess)
+    else if (_submitSuccess)
     {
         <div class="form-card success-card">
             <h2>Dziękujemy! 🤍</h2>
             <p>Wasza odpowiedź została pomyślnie zapisana.</p>
-            <button class="submit-button" @onclick="GoBack">Wróć</button>
+            <button type="button" class="submit-button" @onclick="GoBack">Wróć</button>
         </div>
     }
     else
     {
-        <button class="back-button" @onclick="GoBack">← Wróć</button>
-        
+        <button type="button" class="back-button" @onclick="GoBack">← Wróć</button>
+
         <div class="form-card">
             <h2>Potwierdzenie przybycia</h2>
-            
-            @if (invitation.Guests != null)
-            {
-                // Tworzymy tablicę również dla HTML-a
-                var guestsArray = invitation.Guests.ToArray();
-                
-                @for (int i = 0; i < guestsArray.Length; i++)
-                {
-                    var guest = guestsArray[i];
-                    bool isCompanion = companionIndices.Contains(i);
 
-                    <div class="guest-section">
-                        
-                        @if (isCompanion)
-                        {
-                            <!-- POLE DO EDYCJI DLA OSOBY TOWARZYSZĄCEJ -->
-                            <div class="companion-section">
-                                <label>Imię i nazwisko osoby towarzyszącej:</label>
-                                <input type="text" class="companion-input" @bind="guest.Name" placeholder="Wpisz dane..." />
-                            </div>
-                        }
-                        else
-                        {
-                            <!-- ZWYKŁY NAPIS DLA RESZTY GOŚCI -->
-                            <h3 class="guest-name">@guest.Name</h3>
-                        }
-                        
-                        <div class="toggle-group">
-                            <button class="toggle-btn @(guest.Attendance == AttendanceStatus.Present ? "active-yes" : "")"
-                                    @onclick="() => guest.Attendance = AttendanceStatus.Present">
-                                Będę z radością!
-                            </button>
-                            <button class="toggle-btn @(guest.Attendance == AttendanceStatus.NotPresent ? "active-no" : "")"
-                                    @onclick="() => guest.Attendance = AttendanceStatus.NotPresent">
-                                Niestety nie dotrę
-                            </button>
+            @for (int i = 0; i < _guests.Count; i++)
+            {
+                var guest = _guests[i];
+                var inputId = $"companion-{i}";
+
+                <div class="guest-section">
+                    @if (guest.IsCompanion)
+                    {
+                        <div class="companion-section">
+                            <label for="@inputId">Imię i nazwisko osoby towarzyszącej:</label>
+                            <input id="@inputId"
+                                   type="text"
+                                   class="companion-input"
+                                   @bind="guest.Name"
+                                   placeholder="Wpisz dane..." />
                         </div>
+                    }
+                    else
+                    {
+                        <h3 class="guest-name">@guest.Name</h3>
+                    }
+
+                    <div class="toggle-group">
+                        <button type="button"
+                                class="toggle-btn @(guest.Attendance == AttendanceStatus.Present ? "active-yes" : "")"
+                                @onclick="() => guest.Attendance = AttendanceStatus.Present">
+                            Będę z radością!
+                        </button>
+                        <button type="button"
+                                class="toggle-btn @(guest.Attendance == AttendanceStatus.NotPresent ? "active-no" : "")"
+                                @onclick="() => guest.Attendance = AttendanceStatus.NotPresent">
+                            Niestety nie dotrę
+                        </button>
                     </div>
-                }
+                </div>
             }
 
-            <!-- POLE TEKSTOWE NA UWAGI -->
             <div class="notes-section">
                 <label for="notes">Dodatkowe informacje dla nas (opcjonalnie):</label>
                 <p class="notes-hint">Jeśli potrzebujesz noclegu, masz nietypowe potrzeby żywieniowe lub inne pytania – daj nam znać.</p>
-                <textarea id="notes" class="notes-input" @bind="invitation.Notes" rows="3" placeholder="Napisz tutaj..."></textarea>
+                <textarea id="notes"
+                          class="notes-input"
+                          @bind="_invitation.Notes"
+                          rows="3"
+                          placeholder="Napisz tutaj..."></textarea>
             </div>
 
-            @if (!string.IsNullOrEmpty(errorMessage))
+            @if (!string.IsNullOrEmpty(_errorMessage))
             {
-                <p class="error-text">@errorMessage</p>
+                <p class="error-text">@_errorMessage</p>
             }
 
-            <button class="submit-button" disabled="@isSubmitting" @onclick="SubmitRsvp">
-                @(isSubmitting ? "Zapisywanie..." : "Wyślij potwierdzenie")
+            <button type="button" class="submit-button" disabled="@_isSubmitting" @onclick="SubmitRsvp">
+                @(_isSubmitting ? "Zapisywanie..." : "Wyślij potwierdzenie")
             </button>
         </div>
     }
 </div>
 
 @code {
+    private const string CompanionPlaceholder = "Osoba Towarzysząca";
+
     [Parameter]
     public string Token { get; set; } = string.Empty;
 
-    private InvitationDto? invitation;
-    private bool isLoading = true;
-    private bool isSubmitting = false;
-    private bool submitSuccess = false;
-    private string? errorMessage;
+    private InvitationDto? _invitation;
+    private List<GuestFormModel> _guests = [];
+    private bool _isLoading = true;
+    private bool _isSubmitting;
+    private bool _submitSuccess;
+    private string? _errorMessage;
 
-    private HashSet<int> companionIndices = new();
-
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        invitation = await InvitationService.GetInvitationAsync(Token);
-        
-        // Sprawdzamy, kto na starcie nazywa się "Osoba Towarzysząca"
-        if (invitation?.Guests != null)
+        _isLoading = true;
+        _guests = [];
+
+        try
         {
-            // Tworzymy lokalną tablicę, żeby móc używać indeksów [i]
-            var guestsArray = invitation.Guests.ToArray();
-            
-            for (int i = 0; i < guestsArray.Length; i++)
+            _invitation = await InvitationService.GetInvitationAsync(Token);
+
+            if (_invitation?.Guests is not null)
             {
-                if (guestsArray[i].Name == "Osoba Towarzysząca")
-                {
-                    companionIndices.Add(i);
-                }
+                _guests = _invitation.Guests
+                    .Select(g => new GuestFormModel
+                    {
+                        Name = g.Name,
+                        Attendance = g.Attendance,
+                        IsCompanion = string.Equals(g.Name, CompanionPlaceholder, StringComparison.OrdinalIgnoreCase)
+                    })
+                    .ToList();
             }
         }
-        
-        isLoading = false;
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Błąd podczas pobierania zaproszenia dla tokena {Token}", Token);
+            _invitation = null;
+        }
+        finally
+        {
+            _isLoading = false;
+            await HideSplashSafeAsync();
+        }
+    }
+    
+    private async Task HideSplashSafeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("hideSplashScreen");
+        }
+        catch
+        {
+        }
     }
 
-    private void GoBack()
-    {
-        NavManager.NavigateTo($"/z/{Token}");
-    }
+    private void GoBack() => NavManager.NavigateTo($"/z/{Token}");
 
     private async Task SubmitRsvp()
     {
-        if (invitation == null) return;
+        if (_invitation is null || _isSubmitting) return;
 
-        isSubmitting = true;
-        errorMessage = null;
+        _isSubmitting = true;
+        _errorMessage = null;
 
         try
         {
             var updateDto = new UpdateInvitationDto
             {
-                DisplayName = invitation.DisplayName,
-                AccommodationDetails = invitation.AccommodationDetails, 
-                Notes = invitation.Notes,
-                Guests = invitation.Guests.Select(g => new UpdateGuestDto
+                DisplayName = _invitation.DisplayName,
+                AccommodationDetails = _invitation.AccommodationDetails,
+                Notes = _invitation.Notes?.Trim(),
+                Guests = _guests.Select(g => new UpdateGuestDto
                 {
-                    Name = $"{g.Name}",
-                    Attendance = g.Attendance,
+                    Name = g.Name.Trim(),
+                    Attendance = g.Attendance
                 }).ToList()
             };
-            
+
             await InvitationService.UpdateInvitationAsync(Token, updateDto);
-            
-            submitSuccess = true;
+            _submitSuccess = true;
         }
         catch (Exception ex)
         {
-            errorMessage = "Wystąpił błąd podczas zapisywania. Spróbuj ponownie lub skontaktuj się z nami.";
-            Console.WriteLine($"Błąd zapisu RSVP: {ex.Message}");
+            Logger.LogError(ex, "Błąd zapisu RSVP dla tokena {Token}", Token);
+            _errorMessage = "Wystąpił błąd podczas zapisywania. Spróbuj ponownie lub skontaktuj się z nami.";
         }
         finally
         {
-            isSubmitting = false;
+            _isSubmitting = false;
         }
+    }
+
+    private sealed class GuestFormModel
+    {
+        public string Name { get; set; } = string.Empty;
+        public AttendanceStatus Attendance { get; set; }
+        public bool IsCompanion { get; init; }
     }
 }

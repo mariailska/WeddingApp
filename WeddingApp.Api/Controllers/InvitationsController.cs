@@ -30,4 +30,26 @@ public class InvitationController : ControllerBase
 
         return Ok(invitation);
     }
+    
+    [HttpPut("{token}/rsvp")]
+    public async Task<IActionResult> SubmitRsvp(string token, [FromBody] UpdateInvitationDto dto)
+    {
+        var existing = await _invitationService.GetByTokenAsync(token);
+        if (existing == null)
+        {
+            _logger.LogWarning("Attempted RSVP update for non-existent token: {Token}", token);
+            return NotFound();
+        }
+
+        var safeUpdate = new UpdateInvitationDto
+        {
+            DisplayName = existing.DisplayName,
+            AccommodationDetails = existing.AccommodationDetails,
+            Notes = dto.Notes,
+            Guests = dto.Guests
+        };
+
+        var updated = await _invitationService.UpdateAsync(token, safeUpdate);
+        return Ok(updated);
+    }
 }
