@@ -26,6 +26,7 @@ appsettings.*.json
 !appsettings.json
 *.secrets.json
 .env
+deployment.env
 
 *.nupkg
 *.snupkg

@@ -1,0 +1,168 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app.kubernetes.io/name: weddingapp-api
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: weddingapp-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: weddingapp-api
+      annotations:
+        weddingapp.io/config-checksum: "${APP_CONFIG_CHECKSUM}"
+    spec:
+      containers:
+        - name: api
+          image: ${API_IMAGE}
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - secretRef:
+                name: weddingapp-runtime
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 1000m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels:
+    app.kubernetes.io/name: weddingapp-api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: weddingapp-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: client
+  labels:
+    app.kubernetes.io/name: weddingapp-client
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: weddingapp-client
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: weddingapp-client
+    spec:
+      containers:
+        - name: client
+          image: ${CLIENT_IMAGE}
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: client
+  labels:
+    app.kubernetes.io/name: weddingapp-client
+  annotations:
+    metallb.io/loadBalancerIPs: "${CLIENT_LOAD_BALANCER_IP}"
+    metallb.universe.tf/loadBalancerIPs: "${CLIENT_LOAD_BALANCER_IP}"
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: weddingapp-client
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  labels:
+    app.kubernetes.io/name: weddingapp-cloudflared
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: weddingapp-cloudflared
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: weddingapp-cloudflared
+      annotations:
+        weddingapp.io/cloudflare-checksum: "${CLOUDFLARE_CONFIG_CHECKSUM}"
+    spec:
+      containers:
+        - name: cloudflared
+          image: ${CLOUDFLARED_IMAGE}
+          imagePullPolicy: Always
+          args:
+            - tunnel
+            - --no-autoupdate
+            - run
+          env:
+            - name: TUNNEL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: weddingapp-cloudflare
+                  key: TUNNEL_TOKEN
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
