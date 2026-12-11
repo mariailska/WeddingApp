@@ -115,7 +115,8 @@ metadata:
   labels:
     app.kubernetes.io/name: weddingapp-client
 spec:
-  type: ClusterIP
+  type: LoadBalancer
+  loadBalancerIP: "${CLIENT_LOAD_BALANCER_IP}"
   selector:
     app.kubernetes.io/name: weddingapp-client
   ports:

@@ -32,6 +32,7 @@ require_vars() {
 
 require_vars \
     NAMESPACE IMAGE_REGISTRY IMAGE_TAG REGISTRY_USERNAME REGISTRY_PASSWORD \
+    CLIENT_LOAD_BALANCER_IP \
     DB_HOST DB_PORT DB_NAME DB_USERNAME DB_PASSWORD \
     JWT_SECRET_KEY JWT_ISSUER JWT_AUDIENCE JWT_EXPIRY_MINUTES \
     ADMIN_USERNAME ADMIN_PASSWORD \
@@ -50,6 +51,11 @@ if [[ "$IMAGE_REGISTRY" == *"://"* || "$IMAGE_REGISTRY" == */ || "$IMAGE_REGISTR
 fi
 if [[ ! "$IMAGE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
     printf 'IMAGE_TAG contains characters that are not valid in a container image tag.\n' >&2
+    exit 1
+fi
+if ! python3 -c 'import ipaddress, sys; ipaddress.ip_address(sys.argv[1])' \
+    "$CLIENT_LOAD_BALANCER_IP" >/dev/null 2>&1; then
+    printf 'CLIENT_LOAD_BALANCER_IP must be a valid IP address.\n' >&2
     exit 1
 fi
 if [[ ! "$DB_PORT" =~ ^[0-9]+$ || ! "$EMAIL_PORT" =~ ^[0-9]+$ ]]; then
@@ -184,7 +190,7 @@ printf 'Creating/updating namespace and secrets...\n'
     "${KUBECTL[@]}" apply -f -
 
 printf 'Applying Kubernetes workloads in namespace %s...\n' "$NAMESPACE"
-envsubst '${API_IMAGE} ${CLIENT_IMAGE}' < "$MANIFEST" |
+envsubst '${API_IMAGE} ${CLIENT_IMAGE} ${CLIENT_LOAD_BALANCER_IP}' < "$MANIFEST" |
     "${KUBECTL[@]}" apply --namespace "$NAMESPACE" -f -
 
 printf 'Waiting for Deployments (timeout: %s)...\n' "$DEPLOYMENT_TIMEOUT"

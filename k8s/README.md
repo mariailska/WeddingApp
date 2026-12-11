@@ -22,10 +22,13 @@ reachable by MicroK8s nodes; the script creates an image-pull Secret from the
 same registry credentials used to push.
 
 The client Service is named `client`, and the API Service is named `api` to
-match the existing Nginx `/api/` proxy. Configure the Cloudflare Tunnel's
-public hostname in the Cloudflare dashboard to forward to
-`http://client:80` in the same Kubernetes namespace. This setup does not create
-an Ingress or configure Cloudflare DNS/hostname routing.
+match the existing Nginx `/api/` proxy. The client Service is `LoadBalancer`
+and uses `CLIENT_LOAD_BALANCER_IP` from `deployment.env` as its
+`loadBalancerIP`. Set it to an unused address from the cluster's MetalLB pool;
+the API remains internal as `ClusterIP`. Configure the Cloudflare Tunnel's
+public hostname in the Cloudflare dashboard to forward to `http://client:80`
+in the same Kubernetes namespace. This setup does not create an Ingress or
+configure Cloudflare DNS/hostname routing.
 
 The API applies EF Core migrations when it starts. Ensure the configured
 database is reachable and the schema account can apply migrations before
