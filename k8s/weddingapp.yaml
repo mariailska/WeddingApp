@@ -14,8 +14,6 @@ spec:
       labels:
         app.kubernetes.io/name: weddingapp-api
     spec:
-      imagePullSecrets:
-        - name: weddingapp-registry
       containers:
         - name: api
           image: ${API_IMAGE}
@@ -80,8 +78,6 @@ spec:
       labels:
         app.kubernetes.io/name: weddingapp-client
     spec:
-      imagePullSecrets:
-        - name: weddingapp-registry
       containers:
         - name: client
           image: ${CLIENT_IMAGE}
@@ -141,8 +137,6 @@ spec:
       labels:
         app.kubernetes.io/name: weddingapp-cloudflared
     spec:
-      imagePullSecrets:
-        - name: weddingapp-registry
       containers:
         - name: cloudflared
           image: cloudflare/cloudflared:latest

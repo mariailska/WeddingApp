@@ -16,10 +16,12 @@ external: provide a database host reachable from the cluster in
 5. Run `bash scripts/deploy-microk8s.sh` from any directory.
 
 The script builds and pushes `weddingapp-api` and `weddingapp-client` under
-`IMAGE_REGISTRY` with `IMAGE_TAG`, creates/updates Kubernetes Secrets, applies
-the workloads, and waits for their rollouts. The image registry must be
-reachable by MicroK8s nodes; the script creates an image-pull Secret from the
-same registry credentials used to push.
+`IMAGE_REGISTRY` with `IMAGE_TAG`, creates/updates application Secrets, applies
+the workloads, and waits for their rollouts. Registry authentication is not
+configured by the script: for a private registry, log Docker in before
+deploying and configure image-pull credentials on the namespace's default
+ServiceAccount (or use a cluster-level credential provider). Anonymous pulls
+must be allowed from the cluster when no pull credentials are configured.
 
 The client Service is named `client`, and the API Service is named `api` to
 match the existing Nginx `/api/` proxy. The client Service is `LoadBalancer`

@@ -31,8 +31,7 @@ require_vars() {
 }
 
 require_vars \
-    NAMESPACE IMAGE_REGISTRY IMAGE_TAG REGISTRY_USERNAME REGISTRY_PASSWORD \
-    CLIENT_LOAD_BALANCER_IP \
+    NAMESPACE IMAGE_REGISTRY IMAGE_TAG CLIENT_LOAD_BALANCER_IP \
     DB_HOST DB_PORT DB_NAME DB_USERNAME DB_PASSWORD \
     JWT_SECRET_KEY JWT_ISSUER JWT_AUDIENCE JWT_EXPIRY_MINUTES \
     ADMIN_USERNAME ADMIN_PASSWORD \
@@ -79,10 +78,9 @@ if [[ ! -f "$MANIFEST" ]]; then
     exit 1
 fi
 
-REGISTRY_SERVER="${IMAGE_REGISTRY%%/*}"
 API_IMAGE="$IMAGE_REGISTRY/weddingapp-api:$IMAGE_TAG"
 CLIENT_IMAGE="$IMAGE_REGISTRY/weddingapp-client:$IMAGE_TAG"
-export REGISTRY_SERVER API_IMAGE CLIENT_IMAGE
+export API_IMAGE CLIENT_IMAGE
 
 KUBECTL=(microk8s kubectl)
 TMP_DIR="$(mktemp -d)"
@@ -91,10 +89,6 @@ trap 'rm -rf -- "$TMP_DIR"' EXIT
 
 printf 'Checking MicroK8s readiness...\n'
 microk8s status --wait-ready
-
-printf 'Logging in to %s...\n' "$REGISTRY_SERVER"
-printf '%s' "$REGISTRY_PASSWORD" |
-    docker login "$REGISTRY_SERVER" --username "$REGISTRY_USERNAME" --password-stdin
 
 printf 'Building and pushing %s and %s...\n' "$API_IMAGE" "$CLIENT_IMAGE"
 docker build --pull \
@@ -108,14 +102,12 @@ docker build --pull \
 docker push "$API_IMAGE"
 docker push "$CLIENT_IMAGE"
 
-printf 'Preparing Kubernetes credentials...\n'
-python3 - "$TMP_DIR/runtime.env" "$TMP_DIR/cloudflare.env" "$TMP_DIR/dockerconfig.json" <<'PY'
-import base64
-import json
+printf 'Preparing application Secrets...\n'
+python3 - "$TMP_DIR/runtime.env" "$TMP_DIR/cloudflare.env" <<'PY'
 import os
 import sys
 
-runtime_path, cloudflare_path, docker_config_path = sys.argv[1:]
+runtime_path, cloudflare_path = sys.argv[1:]
 runtime_values = {
     "ASPNETCORE_ENVIRONMENT": "Production",
     "ASPNETCORE_URLS": "http://+:8080",
@@ -156,13 +148,6 @@ write_env_file(
     cloudflare_path,
     {"TUNNEL_TOKEN": os.environ["CLOUDFLARE_TUNNEL_TOKEN"]},
 )
-
-auth = base64.b64encode(
-    f"{os.environ['REGISTRY_USERNAME']}:{os.environ['REGISTRY_PASSWORD']}".encode()
-).decode()
-with open(docker_config_path, "w", encoding="utf-8") as output:
-    json.dump({"auths": {os.environ["REGISTRY_SERVER"]: {"auth": auth}}}, output)
-os.chmod(docker_config_path, 0o600)
 PY
 
 printf 'Creating/updating namespace and secrets...\n'
@@ -179,13 +164,6 @@ printf 'Creating/updating namespace and secrets...\n'
 "${KUBECTL[@]}" create secret generic weddingapp-cloudflare \
     --namespace "$NAMESPACE" \
     --from-env-file="$TMP_DIR/cloudflare.env" \
-    --dry-run=client -o yaml |
-    "${KUBECTL[@]}" apply -f -
-
-"${KUBECTL[@]}" create secret generic weddingapp-registry \
-    --namespace "$NAMESPACE" \
-    --type=kubernetes.io/dockerconfigjson \
-    --from-file=.dockerconfigjson="$TMP_DIR/dockerconfig.json" \
     --dry-run=client -o yaml |
     "${KUBECTL[@]}" apply -f -
 
