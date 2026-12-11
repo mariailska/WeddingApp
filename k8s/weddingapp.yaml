@@ -6,6 +6,8 @@ metadata:
     app.kubernetes.io/name: weddingapp-api
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: weddingapp-api
@@ -13,6 +15,8 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: weddingapp-api
+      annotations:
+        weddingapp.io/config-checksum: "${APP_CONFIG_CHECKSUM}"
     spec:
       containers:
         - name: api
@@ -110,9 +114,11 @@ metadata:
   name: client
   labels:
     app.kubernetes.io/name: weddingapp-client
+  annotations:
+    metallb.io/loadBalancerIPs: "${CLIENT_LOAD_BALANCER_IP}"
+    metallb.universe.tf/loadBalancerIPs: "${CLIENT_LOAD_BALANCER_IP}"
 spec:
   type: LoadBalancer
-  loadBalancerIP: "${CLIENT_LOAD_BALANCER_IP}"
   selector:
     app.kubernetes.io/name: weddingapp-client
   ports:
@@ -136,11 +142,13 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: weddingapp-cloudflared
+      annotations:
+        weddingapp.io/cloudflare-checksum: "${CLOUDFLARE_CONFIG_CHECKSUM}"
     spec:
       containers:
         - name: cloudflared
-          image: cloudflare/cloudflared:latest
-          imagePullPolicy: IfNotPresent
+          image: ${CLOUDFLARED_IMAGE}
+          imagePullPolicy: Always
           args:
             - tunnel
             - --no-autoupdate
@@ -151,3 +159,10 @@ spec:
                 secretKeyRef:
                   name: weddingapp-cloudflare
                   key: TUNNEL_TOKEN
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
