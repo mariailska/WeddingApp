@@ -1,0 +1,230 @@
+.rsvp-container {
+    position: relative;
+    z-index: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overflow-x: clip;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    background-color: #fdfbf7;
+    background-image: url('images/flowers_background.webp');
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    padding: calc(20px + env(safe-area-inset-top)) 20px calc(90px + env(safe-area-inset-bottom)) 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.back-button {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    color: #4a4a4a;
+    font-size: 1rem;
+    cursor: pointer;
+    align-self: flex-start;
+    margin-bottom: 15px;
+    margin-left: 5%;
+    font-weight: 600;
+    text-shadow: 0 0 5px rgba(255, 255, 255, 0.8);
+}
+
+.form-card {
+    flex-shrink: 0;
+    background-color: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    padding: 25px 30px;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 420px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    box-sizing: border-box;
+    margin-bottom: 30px;
+}
+
+.form-card h2 {
+    font-family: 'Bodoni Moda', serif;
+    font-size: 1.8rem;
+    color: #2c3e50;
+    margin-bottom: 35px;
+    letter-spacing: 2px;
+    text-shadow: none;
+}
+
+.guest-section {
+    text-align: left;
+    border-bottom: 1px solid rgba(44, 62, 80, 0.15);
+    padding-bottom: 25px;
+    margin-bottom: 25px;
+}
+
+.guest-name {
+    font-family: 'Bodoni Moda', serif;
+    font-size: 1.5rem;
+    color: #2c3e50;
+    margin-bottom: 15px;
+    letter-spacing: 1px;
+    font-weight: 400;
+}
+
+.companion-section {
+    margin-bottom: 15px;
+}
+
+.companion-section label {
+    font-family: 'Bodoni Moda', serif;
+    font-size: 1.3rem;
+    color: #2c3e50;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.companion-input,
+.notes-input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(44, 62, 80, 0.3);
+    background-color: rgba(255, 255, 255, 0.8);
+    color: #2c3e50;
+    font-family: inherit;
+    font-size: 1rem;
+    box-sizing: border-box;
+}
+
+.companion-input:focus,
+.notes-input:focus {
+    outline: none;
+    border-color: #8C9DAD;
+    box-shadow: 0 0 5px rgba(140, 157, 173, 0.3);
+}
+
+.toggle-group {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.toggle-btn {
+    flex: 1;
+    padding: 12px 8px;
+    font-size: 0.95rem;
+    border: 1px solid rgba(44, 62, 80, 0.3);
+    background: rgba(255, 255, 255, 0.6);
+    border-radius: 8px;
+    color: #4a4a4a;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+}
+
+.toggle-btn.active-yes {
+    background-color: rgba(106, 124, 73, 0.9);
+    color: white;
+    border-color: #6a7c49;
+}
+
+.toggle-btn.active-no {
+    background-color: rgba(165, 90, 90, 0.9);
+    color: white;
+    border-color: #a55a5a;
+}
+
+.notes-section {
+    margin-top: 25px;
+    margin-bottom: 25px;
+    text-align: left;
+    padding-top: 20px;
+}
+
+.notes-section label {
+    font-family: 'Bodoni Moda', serif;
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: #2c3e50;
+    display: block;
+}
+
+.notes-hint {
+    font-size: 1rem;
+    font-weight: 300;
+    color: #2c3e50;
+    margin-top: 4px;
+    margin-bottom: 12px;
+}
+
+.notes-input {
+    resize: vertical;
+    max-height: 180px;
+}
+
+.notes-input::placeholder {
+    color: #999;
+}
+
+.submit-button {
+    width: 100%;
+    padding: 15px;
+    background-color: #8C9DAD;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    cursor: pointer;
+    margin-top: 10px;
+    box-shadow: 0 4px 15px rgba(140, 157, 173, 0.3);
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.submit-button:hover:not(:disabled) {
+    background-color: #7a8b9a;
+}
+
+.submit-button:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.submit-button:disabled {
+    background-color: rgba(140, 157, 173, 0.4);
+    color: rgba(255, 255, 255, 0.7);
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.success-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 250px;
+}
+
+.success-card h2 {
+    color: #8C9DAD;
+}
+
+.success-card p {
+    color: #2c3e50;
+    margin-bottom: 20px;
+}
+
+.error-text {
+    color: #d32f2f;
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+}
+
+.loading-text {
+    color: #2c3e50;
+    font-size: 1.2rem;
+    margin-top: 40dvh;
+}

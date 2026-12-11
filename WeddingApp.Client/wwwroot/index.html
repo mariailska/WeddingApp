@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light only" />
+    <meta name="theme-color" content="#fdfbf7" />
+    <title>Marysia &amp; Bartek – Zaproszenie</title>
+    <base href="/" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antic+Didone&family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Lavishly+Yours&display=block" />
+
+    <link rel="preload" as="image" href="/images/painting_resized.webp" />
+    <link rel="preload" as="image" href="/images/flowers_background.webp" />
+    <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="css/app.css?v=4" />
+    <link rel="icon" type="image/png" href="MBsquare.png?v=3" />
+    <link rel="apple-touch-icon" href="MBsquare.png?v=3" />
+    <link href="WeddingApp.Client.styles.css?v=4" rel="stylesheet" />
+
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #fdfbf7;
+        }
+
+        #splash-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #fdfbf7;
+            transition: opacity 0.45s ease;
+        }
+
+        #splash-screen.splash-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+        }
+
+        #splash-screen.fonts-ready .loading-content {
+            opacity: 1;
+        }
+
+        .loading-names {
+            font-family: 'Antic Didone', serif;
+            font-size: 2.2rem;
+            color: #2c3e50;
+            letter-spacing: 5px;
+            margin: 0;
+        }
+
+        .loading-subtitle {
+            font-family: 'Lavishly Yours', cursive;
+            font-size: 3.2rem;
+            color: #8C9DAD;
+            margin: -15px 0 0 0;
+            clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+        }
+
+        #splash-screen.fonts-ready .loading-subtitle {
+            animation: wipeLoop 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+        }
+
+        @keyframes wipeLoop {
+            0%, 12% {
+                clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+            }
+            88%, 100% {
+                clip-path: polygon(0 0, 120% 0, 120% 100%, 0 100%);
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div id="splash-screen">
+    <div class="loading-content">
+        <h1 class="loading-names">Marysia &amp; Bartek</h1>
+        <p class="loading-subtitle">Bierzemy ślub!</p>
+    </div>
+</div>
+
+<div id="app"></div>
+
+<div id="blazor-error-ui">
+    Wystąpił nieoczekiwany błąd.
+    <a href="." class="reload">Odśwież</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+<script>
+    (function () {
+        const showSplashText = () => {
+            const splash = document.getElementById('splash-screen');
+            if (splash) splash.classList.add('fonts-ready');
+        };
+
+        if (document.fonts && document.fonts.ready) {
+            Promise.race([
+                document.fonts.ready,
+                new Promise(r => setTimeout(r, 1500))
+            ]).then(showSplashText);
+        } else {
+            showSplashText();
+        }
+    })();
+
+    window.preloadImages = (urls) => {
+        const loaders = urls.map(url => new Promise(resolve => {
+            const img = new Image();
+            img.onload = () => img.decode ? img.decode().then(resolve).catch(resolve) : resolve();
+            img.onerror = resolve;
+            img.src = url;
+        }));
+        const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
+        const timeout = new Promise(resolve => setTimeout(resolve, 10000));
+        return Promise.race([Promise.all([...loaders, fontsReady]), timeout]);
+    };
+
+    window.hideSplashScreen = () => {
+        const splash = document.getElementById('splash-screen');
+        if (!splash) return;
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                splash.classList.add('splash-hidden');
+                setTimeout(() => splash.remove(), 500);
+            });
+        });
+    };
+
+    window.waitForHeroAndHideSplash = async () => {
+        const splash = document.getElementById('splash-screen');
+        if (!splash) return;
+
+        const heroImg = document.querySelector('.hero-bg-img');
+        if (heroImg) {
+            const ready = (async () => {
+                if (!heroImg.complete) {
+                    await new Promise(resolve => {
+                        heroImg.addEventListener('load', resolve, { once: true });
+                        heroImg.addEventListener('error', resolve, { once: true });
+                    });
+                }
+                if (heroImg.decode) {
+                    try { await heroImg.decode(); } catch { }
+                }
+            })();
+
+            await Promise.race([
+                ready,
+                new Promise(resolve => setTimeout(resolve, 8000))
+            ]);
+        }
+
+        window.hideSplashScreen();
+    };
+</script>
+<script src="_framework/blazor.webassembly.js"></script>
+</body>
+
+</html>

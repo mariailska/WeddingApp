@@ -1,0 +1,166 @@
+﻿@page "/z/{token}"
+@layout Layout.EmptyLayout
+@using WeddingApp.Client.Services
+@using WeddingApp.Shared.DTOs
+@using WeddingApp.Shared.Enums
+@inject IInvitationService InvitationService
+@inject NavigationManager NavManager
+@inject IJSRuntime JS
+
+@if (!_isLoading && _invitation is null)
+{
+    <div class="error-screen">
+        <div class="error-content">
+            <h1 class="error-title">Nie znaleziono zaproszenia</h1>
+            <p class="error-message">Sprawdź poprawność linku lub skontaktuj się z nami.</p>
+        </div>
+    </div>
+}
+else if (_invitation is not null)
+{
+    <div class="spotify-layout">
+        <div class="hero-fixed">
+            <img src="/images/painting_resized.webp"
+                 alt=""
+                 class="hero-bg-img"
+                 decoding="sync"
+                 fetchpriority="high" />
+            <div class="hero-gradient"></div>
+            <div class="hero-top-gradient"></div>
+
+            <div class="hero-text-container">
+                <h1 class="spotify-names">Marysia &amp; Bartek</h1>
+                <p class="spotify-subtitle">Bierzemy ślub!</p>
+            </div>
+        </div>
+
+        <div class="scrolling-content">
+            <div class="glass-effect content-glass">
+                <h2 class="elegant-heading">@_invitation.DisplayName,</h2>
+                <p class="intro-text">Z radością zapraszamy @(IsSingleGuest ? "Cię" : "Was") na naszą uroczystość!</p>
+
+                <div class="glass-divider"></div>
+                <h3 class="elegant-subheading">Kiedy?</h3>
+                <p>15.05.2027 r. (sobota)<br />o godzinie 16:00</p>
+
+                <div class="glass-divider"></div>
+                <h3 class="elegant-subheading">Ślub</h3>
+                <p>Parafia pw. Matki Bożej Królowej Polski<br />ul. Modlińska 105a, Jabłonna</p>
+                <a href="https://maps.app.goo.gl/y4ZkCZckKBrGETR96"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="map-link">Nawiguj do kościoła</a>
+
+                <div class="glass-divider"></div>
+                <h3 class="elegant-subheading">Wesele</h3>
+                <p>Folwark u Różyca<br />ul. Wczasowa 48, Białobrzegi</p>
+                <a href="https://maps.app.goo.gl/nDSnDfrYDdnqSMEz5"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="map-link">Nawiguj na salę</a>
+
+                <div class="sticky-button-container">
+                    <button type="button" class="rsvp-button floating-button" @onclick="GoToRsvp">
+                        Wypełnij formularz
+                    </button>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(_invitation.AccommodationDetails))
+                {
+                    <div class="glass-divider"></div>
+                    <h3 class="elegant-subheading">Nocleg</h3>
+                    <p>@_invitation.AccommodationDetails</p>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private static string? _cachedToken;
+    private static InvitationDto? _cachedInvitation;
+
+    [Parameter]
+    public string Token { get; set; } = string.Empty;
+
+    private InvitationDto? _invitation;
+    private bool _isLoading = true;
+    private bool _splashHideRequested;
+    private bool IsSingleGuest =>
+        _invitation?.Guests.Any(g => g.Diet == DietaryRequirement.GlutenFree) == true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_cachedToken == Token && _cachedInvitation is not null)
+        {
+            _invitation = _cachedInvitation;
+            _isLoading = false;
+            return;
+        }
+
+        _isLoading = true;
+
+        var invitationTask = GetInvitationSafeAsync();
+        var imagesTask = PreloadImagesSafeAsync();
+
+        await Task.WhenAll(invitationTask, imagesTask);
+        _invitation = await invitationTask;
+
+        if (_invitation is not null)
+        {
+            _cachedToken = Token;
+            _cachedInvitation = _invitation;
+        }
+
+        _isLoading = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_isLoading && !_splashHideRequested)
+        {
+            _splashHideRequested = true;
+            await HideSplashSafeAsync();
+        }
+    }
+
+    private async Task<InvitationDto?> GetInvitationSafeAsync()
+    {
+        try
+        {
+            return await InvitationService.GetInvitationAsync(Token);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private async Task PreloadImagesSafeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("preloadImages", new[]
+            {
+                "/images/painting_resized.webp",
+                "/images/flowers_background.webp"
+            });
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task HideSplashSafeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("waitForHeroAndHideSplash");
+        }
+        catch
+        {
+        }
+    }
+
+    private void GoToRsvp() => NavManager.NavigateTo($"/z/{Token}/rsvp");
+}

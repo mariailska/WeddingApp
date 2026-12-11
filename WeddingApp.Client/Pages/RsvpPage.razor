@@ -1,0 +1,198 @@
+﻿@page "/z/{token}/rsvp"
+@layout Layout.EmptyLayout
+@using Microsoft.Extensions.Logging
+@using WeddingApp.Client.Services
+@using WeddingApp.Shared.DTOs
+@using WeddingApp.Shared.Enums
+@inject IInvitationService InvitationService
+@inject NavigationManager NavManager
+@inject ILogger<RsvpPage> Logger
+@inject IJSRuntime JS
+
+<div class="rsvp-container">
+    @if (_isLoading)
+    {
+        <p class="loading-text">Ładowanie formularza...</p>
+    }
+    else if (_invitation is null)
+    {
+        <div class="form-card">
+            <p>Nie udało się załadować zaproszenia. Sprawdź link lub spróbuj ponownie później.</p>
+            <button type="button" class="submit-button" @onclick="GoBack">Wróć</button>
+        </div>
+    }
+    else if (_submitSuccess)
+    {
+        <div class="form-card success-card">
+            <h2>Dziękujemy!</h2>
+            <p>Wasza odpowiedź została pomyślnie zapisana.</p>
+            <button type="button" class="submit-button" @onclick="GoBack">Wróć</button>
+        </div>
+    }
+    else
+    {
+        <button type="button" class="back-button" @onclick="GoBack">← Wróć</button>
+
+        <div class="form-card">
+            <h2>Potwierdzenie przybycia</h2>
+
+            @for (int i = 0; i < _guests.Count; i++)
+            {
+                var guest = _guests[i];
+                var inputId = $"companion-{i}";
+
+                <div class="guest-section">
+                    @if (guest.IsCompanion)
+                    {
+                        <div class="companion-section">
+                            <label for="@inputId">Imię i nazwisko osoby towarzyszącej:</label>
+                            <input id="@inputId"
+                                   type="text"
+                                   class="companion-input"
+                                   @bind="guest.Name"
+                                   placeholder="Wpisz dane..." />
+                        </div>
+                    }
+                    else
+                    {
+                        <h3 class="guest-name">@guest.Name</h3>
+                    }
+
+                    <div class="toggle-group">
+                        <button type="button"
+                                class="toggle-btn @(guest.Attendance == AttendanceStatus.Present ? "active-yes" : "")"
+                                @onclick="() => guest.Attendance = AttendanceStatus.Present">
+                            Będę z radością!
+                        </button>
+                        <button type="button"
+                                class="toggle-btn @(guest.Attendance == AttendanceStatus.NotPresent ? "active-no" : "")"
+                                @onclick="() => guest.Attendance = AttendanceStatus.NotPresent">
+                            Niestety nie dotrę
+                        </button>
+                    </div>
+                </div>
+            }
+
+            <div class="notes-section">
+                <label for="notes">Dodatkowe informacje dla nas (opcjonalnie):</label>
+                <p class="notes-hint">Jeśli potrzebujesz noclegu, masz nietypowe potrzeby żywieniowe lub inne pytania – daj nam znać.</p>
+                <textarea id="notes"
+                          class="notes-input"
+                          @bind="_invitation.Notes"
+                          rows="3"
+                          placeholder="Napisz tutaj..."></textarea>
+            </div>
+
+            @if (!string.IsNullOrEmpty(_errorMessage))
+            {
+                <p class="error-text">@_errorMessage</p>
+            }
+
+            <button type="button" class="submit-button" disabled="@_isSubmitting" @onclick="SubmitRsvp">
+                @(_isSubmitting ? "Zapisywanie..." : "Wyślij potwierdzenie")
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    private const string CompanionPlaceholder = "Osoba Towarzysząca";
+
+    [Parameter]
+    public string Token { get; set; } = string.Empty;
+
+    private InvitationDto? _invitation;
+    private List<GuestFormModel> _guests = [];
+    private bool _isLoading = true;
+    private bool _isSubmitting;
+    private bool _submitSuccess;
+    private string? _errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _isLoading = true;
+        _guests = [];
+
+        try
+        {
+            _invitation = await InvitationService.GetInvitationAsync(Token);
+
+            if (_invitation?.Guests is not null)
+            {
+                _guests = _invitation.Guests
+                    .Select(g => new GuestFormModel
+                    {
+                        Name = g.Name,
+                        Attendance = g.Attendance,
+                        IsCompanion = string.Equals(g.Name, CompanionPlaceholder, StringComparison.OrdinalIgnoreCase)
+                    })
+                    .ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Błąd podczas pobierania zaproszenia dla tokena {Token}", Token);
+            _invitation = null;
+        }
+        finally
+        {
+            _isLoading = false;
+            await HideSplashSafeAsync();
+        }
+    }
+
+    private async Task HideSplashSafeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("hideSplashScreen");
+        }
+        catch
+        {
+        }
+    }
+
+    private void GoBack() => NavManager.NavigateTo($"/z/{Token}");
+
+    private async Task SubmitRsvp()
+    {
+        if (_invitation is null || _isSubmitting) return;
+
+        _isSubmitting = true;
+        _errorMessage = null;
+
+        try
+        {
+            var updateDto = new UpdateInvitationDto
+            {
+                DisplayName = _invitation.DisplayName,
+                AccommodationDetails = _invitation.AccommodationDetails,
+                Notes = _invitation.Notes?.Trim(),
+                Guests = _guests.Select(g => new UpdateGuestDto
+                {
+                    Name = g.Name.Trim(),
+                    Attendance = g.Attendance
+                }).ToList()
+            };
+
+            await InvitationService.UpdateInvitationAsync(Token, updateDto);
+            _submitSuccess = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Błąd zapisu RSVP dla tokena {Token}", Token);
+            _errorMessage = "Wystąpił błąd podczas zapisywania. Spróbuj ponownie lub skontaktuj się z nami.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private sealed class GuestFormModel
+    {
+        public string Name { get; set; } = string.Empty;
+        public AttendanceStatus Attendance { get; set; }
+        public bool IsCompanion { get; init; }
+    }
+}
