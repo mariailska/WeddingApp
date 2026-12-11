@@ -1,0 +1,10 @@
+.git
+.gitignore
+.dockerignore
+deployment.env
+deployment.env.*
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/node_modules/

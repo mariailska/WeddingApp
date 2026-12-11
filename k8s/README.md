@@ -1,0 +1,32 @@
+# MicroK8s deployment
+
+The deployment uses the existing API and client Dockerfiles. PostgreSQL is
+external: provide a database host reachable from the cluster in
+`deployment.env`; no database workload or persistent volume is installed.
+
+## Deploy
+
+1. Copy `deployment.env.example` to `deployment.env`.
+2. Set the registry, registry credentials, database connection details,
+   application secrets, email settings, and Cloudflare Tunnel token.
+3. Keep the file private (`chmod 600 deployment.env`).
+4. Install Docker, MicroK8s, Python 3, and `envsubst` (provided by
+   `gettext-base`) on the deployment machine. The machine needs permission to
+   run Docker and `microk8s kubectl`.
+5. Run `bash scripts/deploy-microk8s.sh` from any directory.
+
+The script builds and pushes `weddingapp-api` and `weddingapp-client` under
+`IMAGE_REGISTRY` with `IMAGE_TAG`, creates/updates Kubernetes Secrets, applies
+the workloads, and waits for their rollouts. The image registry must be
+reachable by MicroK8s nodes; the script creates an image-pull Secret from the
+same registry credentials used to push.
+
+The client Service is named `client`, and the API Service is named `api` to
+match the existing Nginx `/api/` proxy. Configure the Cloudflare Tunnel's
+public hostname in the Cloudflare dashboard to forward to
+`http://client:80` in the same Kubernetes namespace. This setup does not create
+an Ingress or configure Cloudflare DNS/hostname routing.
+
+The API applies EF Core migrations when it starts. Ensure the configured
+database is reachable and the schema account can apply migrations before
+deploying. The API's startup probe allows time for that migration to complete.
